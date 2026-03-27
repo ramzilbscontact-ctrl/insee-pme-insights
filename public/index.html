@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INSEE PME Insights — Opportunités Business France</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+:root {
+    --bg: #06080d;
+    --surface: #0f1219;
+    --surface2: #171c27;
+    --surface3: #1e2433;
+    --border: #252d3f;
+    --text: #e8eaf0;
+    --text2: #8892a8;
+    --text3: #5a6478;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --accent-glow: rgba(99,102,241,.15);
+    --green: #10b981;
+    --green-bg: rgba(16,185,129,.08);
+    --green-border: rgba(16,185,129,.2);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,.08);
+    --red-border: rgba(239,68,68,.2);
+    --orange: #f59e0b;
+    --orange-bg: rgba(245,158,11,.08);
+    --orange-border: rgba(245,158,11,.2);
+    --blue: #3b82f6;
+    --blue-bg: rgba(59,130,246,.08);
+    --blue-border: rgba(59,130,246,.2);
+    --radius: 16px;
+    --radius-sm: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; -webkit-font-smoothing:antialiased; }
+
+/* ── Header ── */
+.header {
+    background: linear-gradient(135deg, #0c0f1a 0%, #151a2e 40%, #1a1f35 100%);
+    padding: 2.5rem 2rem 1.5rem;
+    position:relative; overflow:hidden;
+    border-bottom: 1px solid var(--border);
+}
+.header::before { content:''; position:absolute; top:-40%; right:-15%; width:50%; height:180%; background:radial-gradient(ellipse, rgba(99,102,241,.08) 0%, transparent 70%); pointer-events:none; }
+.header::after { content:''; position:absolute; bottom:-60%; left:-10%; width:40%; height:150%; background:radial-gradient(ellipse, rgba(16,185,129,.04) 0%, transparent 70%); pointer-events:none; }
+.header-inner { max-width:1440px; margin:0 auto; position:relative; z-index:1; }
+.header h1 { font-size:1.8rem; font-weight:900; letter-spacing:-.03em; }
+.header h1 span { background:linear-gradient(135deg, #e0e7ff, #a5b4fc, #818cf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header .subtitle { color:var(--text2); font-size:.88rem; margin-top:.3rem; font-weight:400; }
+.header-meta { display:flex; gap:1rem; margin-top:.8rem; flex-wrap:wrap; }
+.header-badge { display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.04); padding:.35rem .9rem; border-radius:20px; font-size:.72rem; color:var(--text2); backdrop-filter:blur(4px); border:1px solid rgba(255,255,255,.05); }
+.header-badge .dot { width:6px; height:6px; border-radius:50%; background:var(--green); animation:pulse 2s infinite; }
+.header-badge .dot-orange { background:var(--orange); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ── Nav ── */
+.nav {
+    display:flex; gap:.25rem; background:var(--surface); padding:.6rem 1rem;
+    border-bottom:1px solid var(--border); overflow-x:auto;
+    position:sticky; top:0; z-index:100; backdrop-filter:blur(16px);
+    background:rgba(15,18,25,.85);
+}
+.nav button {
+    padding:.6rem 1.1rem; border:none; background:none; cursor:pointer;
+    font-size:.8rem; font-weight:500; color:var(--text2); border-radius:var(--radius-sm);
+    transition:all .2s; display:flex; align-items:center; gap:.4rem; white-space:nowrap;
+    font-family:inherit;
+}
+.nav button .material-icons-round { font-size:1rem; }
+.nav button:hover { background:var(--surface2); color:var(--text); }
+.nav button.active { background:var(--accent); color:white; box-shadow:0 2px 12px rgba(99,102,241,.3); }
+
+/* ── Container ── */
+.container { max-width:1440px; margin:0 auto; padding:1.5rem; }
+
+/* ── Section headers ── */
+.section-header { margin:2rem 0 1rem; }
+.section-title { font-size:1.1rem; font-weight:700; color:var(--text); display:flex; align-items:center; gap:.5rem; }
+.section-title .material-icons-round { color:var(--accent2); font-size:1.2rem; }
+.section-subtitle { font-size:.78rem; color:var(--text3); margin-top:.2rem; margin-left:1.7rem; }
+
+/* ── Cards ── */
+.card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:1.4rem; transition:all .3s;
+}
+.card:hover { border-color:rgba(99,102,241,.25); box-shadow:0 4px 20px rgba(0,0,0,.2); }
+.card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:.8rem; }
+.card-title { font-size:.88rem; font-weight:600; }
+.card-subtitle { font-size:.72rem; color:var(--text3); margin-top:.15rem; }
+
+/* ── Metrics ── */
+.metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:.8rem; }
+.metric {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:1.3rem; transition:all .3s; position:relative; overflow:hidden;
+}
+.metric::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:var(--radius) var(--radius) 0 0; }
+.metric.positive::before { background:linear-gradient(90deg, var(--green), #34d399); }
+.metric.negative::before { background:linear-gradient(90deg, var(--red), #f87171); }
+.metric.neutral::before { background:linear-gradient(90deg, var(--accent), var(--accent2)); }
+.metric:hover { border-color:rgba(99,102,241,.25); transform:translateY(-2px); }
+.metric .label { font-size:.7rem; color:var(--text3); text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+.metric .value { font-size:2.2rem; font-weight:800; margin:.15rem 0; letter-spacing:-.03em; }
+.metric .value.up { color:var(--green); }
+.metric .value.down { color:var(--red); }
+.metric .value.flat { color:var(--accent2); }
+.metric .delta { display:inline-flex; align-items:center; gap:.2rem; font-size:.75rem; font-weight:600; padding:.15rem .5rem; border-radius:6px; }
+.metric .delta.up { background:var(--green-bg); color:var(--green); }
+.metric .delta.down { background:var(--red-bg); color:var(--red); }
+
+/* ── PME Sector Card ── */
+.pme-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:1rem; }
+.pme-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:1.5rem; transition:all .3s; position:relative;
+}
+.pme-card:hover { transform:translateY(-3px); box-shadow:0 8px 30px rgba(0,0,0,.25); }
+.pme-card.verdict-green { border-left:4px solid var(--green); }
+.pme-card.verdict-blue { border-left:4px solid var(--blue); }
+.pme-card.verdict-orange { border-left:4px solid var(--orange); }
+.pme-card.verdict-red { border-left:4px solid var(--red); }
+.pme-card-header { display:flex; align-items:center; gap:.8rem; margin-bottom:1rem; }
+.pme-card-icon { font-size:1.8rem; }
+.pme-card-info h3 { font-size:1rem; font-weight:700; }
+.pme-card-info .desc { font-size:.75rem; color:var(--text3); }
+.pme-score-row { display:flex; align-items:center; gap:1rem; margin-bottom:1rem; }
+.pme-score-circle {
+    width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:1.2rem; font-weight:800; flex-shrink:0;
+}
+.pme-score-circle.green { background:var(--green-bg); color:var(--green); border:2px solid var(--green-border); }
+.pme-score-circle.blue { background:var(--blue-bg); color:var(--blue); border:2px solid var(--blue-border); }
+.pme-score-circle.orange { background:var(--orange-bg); color:var(--orange); border:2px solid var(--orange-border); }
+.pme-score-circle.red { background:var(--red-bg); color:var(--red); border:2px solid var(--red-border); }
+.pme-verdict { font-size:.82rem; font-weight:700; }
+.pme-verdict.green { color:var(--green); }
+.pme-verdict.blue { color:var(--blue); }
+.pme-verdict.orange { color:var(--orange); }
+.pme-verdict.red { color:var(--red); }
+
+/* Breakdown bars */
+.breakdown { margin:.6rem 0; }
+.breakdown-row { display:flex; align-items:center; gap:.5rem; margin:.35rem 0; }
+.breakdown-label { flex:0 0 110px; font-size:.72rem; color:var(--text3); }
+.breakdown-bar { flex:1; height:6px; background:var(--surface3); border-radius:3px; overflow:hidden; }
+.breakdown-fill { height:100%; border-radius:3px; transition:width .8s ease; }
+.breakdown-fill.green { background:linear-gradient(90deg, #059669, #10b981); }
+.breakdown-fill.blue { background:linear-gradient(90deg, #2563eb, #3b82f6); }
+.breakdown-fill.orange { background:linear-gradient(90deg, #d97706, #f59e0b); }
+.breakdown-fill.red { background:linear-gradient(90deg, #dc2626, #ef4444); }
+.breakdown-val { flex:0 0 35px; font-size:.7rem; font-weight:600; text-align:right; color:var(--text2); }
+
+/* Signals */
+.signal-list { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.6rem; }
+.signal {
+    display:inline-flex; align-items:center; gap:.3rem; padding:.3rem .7rem;
+    border-radius:6px; font-size:.72rem; font-weight:600;
+}
+.signal.positive { background:var(--green-bg); color:var(--green); border:1px solid var(--green-border); }
+.signal.negative { background:var(--red-bg); color:var(--red); border:1px solid var(--red-border); }
+.signal.neutral { background:var(--orange-bg); color:var(--orange); border:1px solid var(--orange-border); }
+
+/* ── Grids ── */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+@media(max-width:1000px) { .grid-2,.grid-3 { grid-template-columns:1fr; } }
+
+/* ── Chart ── */
+.chart-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:1.2rem; margin:.8rem 0;
+}
+.chart-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:.5rem; }
+.chart-title { font-size:.88rem; font-weight:600; }
+.chart-subtitle { font-size:.72rem; color:var(--text3); margin-top:.1rem; }
+
+/* ── Data Table ── */
+.data-table { width:100%; border-collapse:collapse; font-size:.78rem; }
+.data-table th { background:var(--surface2); padding:.7rem .8rem; text-align:left; font-weight:600; color:var(--text3); text-transform:uppercase; font-size:.68rem; letter-spacing:.05em; border-bottom:2px solid var(--border); }
+.data-table td { padding:.6rem .8rem; border-bottom:1px solid rgba(37,45,63,.5); }
+.data-table tr:hover td { background:rgba(99,102,241,.03); }
+
+/* ── Insight ── */
+.insight-card {
+    background:linear-gradient(135deg, rgba(99,102,241,.04), rgba(99,102,241,.01));
+    border:1px solid rgba(99,102,241,.12); border-radius:var(--radius); padding:1.4rem; margin:1.2rem 0;
+}
+.insight-card h4 { font-size:.85rem; font-weight:700; color:var(--accent2); margin-bottom:.6rem; display:flex; align-items:center; gap:.4rem; }
+.insight-card p, .insight-card li { font-size:.8rem; color:var(--text2); line-height:1.8; }
+.insight-card ul { padding-left:1.2rem; }
+.insight-card b { color:var(--text); }
+
+/* ── Score bar ── */
+.score-bar-row { display:flex; align-items:center; gap:.6rem; padding:.5rem 0; }
+.score-bar-label { flex:0 0 45%; font-size:.78rem; color:var(--text2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.score-bar-bg { flex:1; height:8px; background:var(--surface3); border-radius:4px; overflow:hidden; }
+.score-bar-fill { height:100%; border-radius:4px; transition:width 1s ease; }
+.score-bar-value { flex:0 0 45px; font-size:.8rem; font-weight:700; text-align:right; }
+
+/* ── Utilities ── */
+.loading { display:flex; align-items:center; justify-content:center; padding:3rem; color:var(--text3); gap:.5rem; font-size:.82rem; }
+.spinner { width:18px; height:18px; border:2.5px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.tab-content { display:none; }
+.tab-content.active { display:block; animation:fadeIn .35s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+.text-green { color:var(--green); }
+.text-red { color:var(--red); }
+.text-orange { color:var(--orange); }
+.text-blue { color:var(--blue); }
+.text-muted { color:var(--text3); }
+.fw-800 { font-weight:800; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-inner">
+        <h1><span>INSEE PME Insights</span></h1>
+        <p class="subtitle">Analyse d'opportunités business pour PME/TPE en France — Données officielles INSEE</p>
+        <div class="header-meta">
+            <div class="header-badge"><span class="dot"></span> Données à jour</div>
+            <div class="header-badge"><span class="dot dot-orange"></span> Focus PME · Hors grandes entreprises</div>
+            <div class="header-badge">📊 11 jeux de données · 1.3M+ lignes analysées</div>
+        </div>
+    </div>
+</div>
+
+<div class="nav" id="nav">
+    <button class="active" onclick="showTab('pme',this)"><span class="material-icons-round">insights</span>Analyse PME</button>
+    <button onclick="showTab('overview',this)"><span class="material-icons-round">dashboard</span>Conjoncture</button>
+    <button onclick="showTab('sectors',this)"><span class="material-icons-round">donut_small</span>Secteurs</button>
+    <button onclick="showTab('entreprises',this)"><span class="material-icons-round">business</span>Entreprises</button>
+    <button onclick="showTab('scoring',this)"><span class="material-icons-round">leaderboard</span>Scoring détaillé</button>
+</div>
+
+<div class="container">
+
+    <!-- ══════════ ANALYSE PME ══════════ -->
+    <div id="tab-pme" class="tab-content active">
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">emoji_events</span>Classement des secteurs pour PME</div>
+            <div class="section-subtitle">Score multicritère combinant créations, défaillances (inversé), chiffre d'affaires et confiance — Hors grandes entreprises</div>
+        </div>
+
+        <div id="pme-summary" class="metrics" style="margin-bottom:1.5rem"></div>
+        <div id="pme-cards" class="pme-grid"></div>
+
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">radar</span>Comparaison radar par secteur</div>
+            <div class="section-subtitle">5 axes : Dynamisme créations · Résistance défaillances · Ratio santé · Tendance CA · Confiance</div>
+        </div>
+        <div class="chart-card">
+            <div id="chart-radar"><div class="loading"><div class="spinner"></div>Calcul en cours...</div></div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">bar_chart</span>Score PME par composante</div>
+        </div>
+        <div class="chart-card">
+            <div id="chart-pme-breakdown"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="insight-card">
+            <h4><span class="material-icons-round">school</span>Méthodologie du Score PME (0 → 100)</h4>
+            <ul>
+                <li><b>Dynamisme créations (25%)</b> — Croissance des immatriculations sur 6 mois</li>
+                <li><b>Résistance défaillances (25%)</b> — Score <b>inversé</b> : une hausse des faillites pénalise le score</li>
+                <li><b>Ratio santé (20%)</b> — Créations / Défaillances : un ratio élevé = marché sain</li>
+                <li><b>Tendance CA (15%)</b> — Évolution du chiffre d'affaires sectoriel</li>
+                <li><b>Confiance (15%)</b> — Enquêtes de conjoncture INSEE auprès des chefs d'entreprise</li>
+            </ul>
+            <p style="margin-top:.8rem"><b>Grille :</b>
+                <span class="signal positive" style="margin:0 .2rem">70-100 Très porteur</span>
+                <span class="signal" style="background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border);margin:0 .2rem">55-70 Porteur</span>
+                <span class="signal neutral" style="margin:0 .2rem">40-55 Prudence</span>
+                <span class="signal negative" style="margin:0 .2rem">0-40 À éviter</span>
+            </p>
+            <p style="margin-top:.5rem;font-size:.75rem;color:var(--text3)"><b>Filtre PME :</b> Exclusion des séries ciblant les entreprises de 250+ salariés, ETI et grandes entreprises</p>
+        </div>
+    </div>
+
+    <!-- ══════════ CONJONCTURE ══════════ -->
+    <div id="tab-overview" class="tab-content">
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">thermostat</span>Climat des affaires</div>
+            <div class="section-subtitle">Indice synthétique INSEE · 100 = moyenne de longue période</div>
+        </div>
+        <div id="climat-metrics" class="metrics"></div>
+        <div class="chart-card" style="margin-top:1rem">
+            <div class="chart-header"><div><div class="chart-title">Évolution des indicateurs de confiance</div><div class="chart-subtitle">Source : enquêtes de conjoncture INSEE</div></div></div>
+            <div id="chart-climat"><div class="loading"><div class="spinner"></div>Chargement...</div></div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">show_chart</span>Produit Intérieur Brut</div>
+            <div class="section-subtitle">Comptes nationaux annuels base 2020 · En millions d'euros</div>
+        </div>
+        <div class="chart-card">
+            <div id="chart-pib"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">precision_manufacturing</span>Production industrielle</div>
+            <div class="section-subtitle">Indices base 100 en 2021 · Données CVS-CJO · Hors grandes entreprises</div>
+        </div>
+        <div class="chart-card">
+            <div id="chart-production"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="insight-card">
+            <h4><span class="material-icons-round">lightbulb</span>Comment lire ces indicateurs</h4>
+            <ul>
+                <li><b>Climat > 100</b> → la conjoncture est jugée meilleure que sa moyenne de long terme</li>
+                <li><b>PIB en hausse + Climat > 100</b> → signal favorable pour lancer une activité PME</li>
+                <li><b>Production industrielle en hausse</b> → la demande est soutenue, sous-traitance PME possible</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ══════════ SECTEURS ══════════ -->
+    <div id="tab-sectors" class="tab-content">
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">factory</span>Enquêtes de conjoncture par secteur</div>
+            <div class="section-subtitle">Soldes d'opinion des chefs d'entreprise · >0 = plus d'optimistes que de pessimistes</div>
+        </div>
+        <div class="grid-2">
+            <div class="chart-card"><div class="chart-header"><div><div class="chart-title">🏭 Industrie</div><div class="chart-subtitle">Perspectives, production, carnets de commandes</div></div></div><div id="chart-industrie"><div class="loading"><div class="spinner"></div></div></div></div>
+            <div class="chart-card"><div class="chart-header"><div><div class="chart-title">💼 Services</div><div class="chart-subtitle">Activité, demande, chiffre d'affaires</div></div></div><div id="chart-services"><div class="loading"><div class="spinner"></div></div></div></div>
+            <div class="chart-card"><div class="chart-header"><div><div class="chart-title">🛒 Commerce de détail</div><div class="chart-subtitle">Ventes, intentions de commandes, stocks</div></div></div><div id="chart-commerce"><div class="loading"><div class="spinner"></div></div></div></div>
+            <div class="chart-card"><div class="chart-header"><div><div class="chart-title">🏗️ Bâtiment & BTP</div><div class="chart-subtitle">Activité, carnets de commandes, effectifs</div></div></div><div id="chart-batiment"><div class="loading"><div class="spinner"></div></div></div></div>
+        </div>
+        <div class="insight-card">
+            <h4><span class="material-icons-round">lightbulb</span>Lecture pour PME</h4>
+            <ul>
+                <li><b>Solde > 0 et en hausse</b> → les dirigeants anticipent une amélioration, bon moment pour investir ou entrer sur le marché</li>
+                <li><b>Solde < 0 mais en remontée</b> → le point bas est peut-être passé, opportunité de positionnement</li>
+                <li><b>Solde < 0 et en baisse</b> → prudence, attendre un retournement avant de se lancer</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ══════════ ENTREPRISES ══════════ -->
+    <div id="tab-entreprises" class="tab-content">
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">rocket_launch</span>Dynamique entrepreneuriale par secteur</div>
+            <div class="section-subtitle">Créations et défaillances d'entreprises — Données mensuelles INSEE · Focus PME/TPE</div>
+        </div>
+
+        <div id="entreprises-kpi" class="metrics" style="margin-bottom:1rem"></div>
+
+        <div class="grid-2">
+            <div class="chart-card">
+                <div class="chart-header"><div><div class="chart-title">📈 Créations d'entreprises</div><div class="chart-subtitle">Immatriculations mensuelles par secteur · Toutes formes juridiques</div></div></div>
+                <div id="chart-creations"><div class="loading"><div class="spinner"></div></div></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header"><div><div class="chart-title">⚠️ Défaillances d'entreprises</div><div class="chart-subtitle">Jugements d'ouverture de procédures · Signal de risque sectoriel</div></div></div>
+                <div id="chart-defaillances"><div class="loading"><div class="spinner"></div></div></div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">analytics</span>Comparaison sectorielle — Créations vs Défaillances</div>
+            <div class="section-subtitle">Un secteur sain a beaucoup de créations et peu de défaillances (haut-gauche du graphique)</div>
+        </div>
+        <div class="chart-card">
+            <div id="chart-scatter"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="insight-card">
+            <h4><span class="material-icons-round">lightbulb</span>Interpréter pour une PME</h4>
+            <ul>
+                <li><b>Créations ↑ + Défaillances ↓</b> → Secteur très sain, risque faible — <span class="text-green fw-800">idéal pour se lancer</span></li>
+                <li><b>Créations ↑ + Défaillances ↑</b> → Marché dynamique mais concurrentiel — forte rotation, <span class="text-orange fw-800">différenciation nécessaire</span></li>
+                <li><b>Créations ↓ + Défaillances ↑</b> → Secteur en crise — <span class="text-red fw-800">à éviter sans avantage compétitif fort</span></li>
+                <li><b>Ratio élevé (créations/défaillances > 10)</b> → Le marché absorbe bien les nouveaux entrants</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ══════════ SCORING DÉTAILLÉ ══════════ -->
+    <div id="tab-scoring" class="tab-content">
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">leaderboard</span>Scoring détaillé par série statistique</div>
+            <div class="section-subtitle">Chaque série INSEE est scorée individuellement · Les défaillances en hausse sont pénalisées (score inversé)</div>
+        </div>
+
+        <div class="chart-card">
+            <div id="chart-scoring-bars"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title"><span class="material-icons-round">table_chart</span>Classement complet</div>
+        </div>
+        <div class="card" style="overflow-x:auto">
+            <div id="scoring-table"></div>
+        </div>
+
+        <div class="insight-card">
+            <h4><span class="material-icons-round">school</span>Lecture du scoring détaillé</h4>
+            <ul>
+                <li><b>Colonne "Direction"</b> — <span class="text-green">Positif</span> = hausse bénéfique (CA, créations) · <span class="text-red">Négatif</span> = hausse néfaste (défaillances)</li>
+                <li><b>Score élevé sur "Défaillances"</b> → signifie que les défaillances sont en <b>baisse</b> (bon signe)</li>
+                <li><b>Score faible sur "CA Services"</b> → signifie que le CA de ce sous-secteur stagne ou recule</li>
+            </ul>
+        </div>
+    </div>
+
+</div>
+
+<div style="text-align:center;padding:2rem;font-size:.7rem;color:var(--text3);border-top:1px solid var(--border);margin-top:2rem;">
+    INSEE PME Insights v2 — Données officielles INSEE via pynsee · Analyse automatisée orientée PME/TPE · Méthodologie open-source
+</div>
+
+<script>
+// ═══════════ CONFIG ═══════════
+const COLORS = ['#818cf8','#34d399','#f472b6','#fbbf24','#60a5fa','#a78bfa','#fb923c','#2dd4bf','#f87171','#a3e635'];
+const LAYOUT = {
+    paper_bgcolor:'transparent', plot_bgcolor:'transparent',
+    font:{family:'Inter,system-ui,sans-serif', size:11, color:'#8892a8'},
+    margin:{t:30, r:16, b:40, l:55},
+    legend:{orientation:'h', y:1.15, font:{size:10, color:'#8892a8'}},
+    xaxis:{gridcolor:'#1e2433', linecolor:'#252d3f', zerolinecolor:'#252d3f', tickfont:{size:10}},
+    yaxis:{gridcolor:'#1e2433', linecolor:'#252d3f', zerolinecolor:'#252d3f', tickfont:{size:10}},
+    hovermode:'x unified',
+    hoverlabel:{bgcolor:'#171c27', bordercolor:'#252d3f', font:{color:'#e8eaf0', size:11}},
+};
+
+function verdictColor(c) {
+    return c === 'green' ? '#10b981' : c === 'blue' ? '#3b82f6' : c === 'orange' ? '#f59e0b' : '#ef4444';
+}
+function scoreColor(s) {
+    if (s >= 70) return '#10b981';
+    if (s >= 55) return '#3b82f6';
+    if (s >= 40) return '#f59e0b';
+    return '#ef4444';
+}
+function scoreClass(s) {
+    if (s >= 70) return 'green';
+    if (s >= 55) return 'blue';
+    if (s >= 40) return 'orange';
+    return 'red';
+}
+function breakdownColor(v) {
+    if (v >= 70) return 'green';
+    if (v >= 50) return 'blue';
+    if (v >= 30) return 'orange';
+    return 'red';
+}
+
+function plotTraces(divId, rawTraces, extra={}) {
+    const el = document.getElementById(divId);
+    if (!rawTraces || rawTraces.length === 0) {
+        el.innerHTML = '<div style="padding:2rem;text-align:center;color:#5a6478">Aucune donnée disponible</div>';
+        return;
+    }
+    const traces = rawTraces.map((t,i) => ({
+        x:t.x, y:t.y, name:t.name,
+        type:'scatter', mode:'lines',
+        line:{width:2.5, color:COLORS[i % COLORS.length], shape:'spline'},
+        fill: rawTraces.length === 1 ? 'tozeroy' : undefined,
+        fillcolor: rawTraces.length === 1 ? COLORS[i % COLORS.length] + '10' : undefined,
+    }));
+    el.innerHTML = '';
+    Plotly.newPlot(divId, traces, {...LAYOUT, height:340, ...extra}, {responsive:true, displayModeBar:false});
+}
+
+// ═══════════ TAB SWITCH ═══════════
+let currentTab = 'pme';
+function showTab(name, btn) {
+    currentTab = name;
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    loadTab(name);
+}
+
+// ═══════════ DATA LOADING ═══════════
+const DATA = {};
+async function loadJSON(file) {
+    if (DATA[file]) return DATA[file];
+    try {
+        const r = await fetch('data/' + file);
+        DATA[file] = await r.json();
+    } catch(e) { DATA[file] = null; }
+    return DATA[file];
+}
+
+async function loadTab(name) {
+    if (name === 'pme') await loadPME();
+    else if (name === 'overview') await loadOverview();
+    else if (name === 'sectors') await loadSectors();
+    else if (name === 'entreprises') await loadEntreprises();
+    else if (name === 'scoring') await loadScoring();
+}
+
+// ═══════════ PME ANALYSIS TAB ═══════════
+async function loadPME() {
+    const data = await loadJSON('pme_analysis.json');
+    if (!data || data.length === 0) return;
+
+    // Summary KPIs
+    const best = data[0];
+    const worst = data[data.length - 1];
+    const avg = Math.round(data.reduce((s,d) => s + d.score, 0) / data.length);
+    const greenCount = data.filter(d => d.score >= 70).length;
+
+    document.getElementById('pme-summary').innerHTML = `
+        <div class="metric positive">
+            <div class="label">Meilleur secteur PME</div>
+            <div class="value up">${best.icon} ${best.sector}</div>
+            <div class="delta up">Score ${best.score} — ${best.verdict}</div>
+        </div>
+        <div class="metric neutral">
+            <div class="label">Score moyen</div>
+            <div class="value flat">${avg}</div>
+            <div class="delta" style="background:var(--blue-bg);color:var(--blue)">Sur ${data.length} secteurs analysés</div>
+        </div>
+        <div class="metric ${greenCount >= 3 ? 'positive' : 'neutral'}">
+            <div class="label">Secteurs "Très porteur"</div>
+            <div class="value ${greenCount >= 3 ? 'up' : 'flat'}">${greenCount}</div>
+            <div class="delta ${greenCount >= 3 ? 'up' : ''}" style="${greenCount < 3 ? 'background:var(--orange-bg);color:var(--orange)' : ''}">Score ≥ 70/100</div>
+        </div>
+        <div class="metric negative">
+            <div class="label">Secteur le plus risqué</div>
+            <div class="value down">${worst.icon} ${worst.sector}</div>
+            <div class="delta down">Score ${worst.score} — ${worst.verdict}</div>
+        </div>
+    `;
+
+    // Sector cards
+    let cardsHtml = '';
+    data.forEach((d, i) => {
+        const bd = d.breakdown;
+        cardsHtml += `
+        <div class="pme-card verdict-${d.verdict_color}">
+            <div class="pme-card-header">
+                <div class="pme-card-icon">${d.icon}</div>
+                <div class="pme-card-info">
+                    <h3>#${i+1} ${d.sector}</h3>
+                    <div class="desc">${d.description}</div>
+                </div>
+            </div>
+            <div class="pme-score-row">
+                <div class="pme-score-circle ${d.verdict_color}">${d.score}</div>
+                <div>
+                    <div class="pme-verdict ${d.verdict_color}">${d.verdict}</div>
+                    <div style="font-size:.72rem;color:var(--text3);margin-top:.1rem">
+                        ${d.details.ratio ? `Ratio santé : ${d.details.ratio}:1` : 'Données partielles'}
+                        ${d.details.crea_growth !== null ? ` · Créations ${d.details.crea_growth > 0 ? '+' : ''}${d.details.crea_growth.toFixed(0)}%` : ''}
+                    </div>
+                </div>
+            </div>
+            <div class="breakdown">
+                <div class="breakdown-row"><div class="breakdown-label">Créations</div><div class="breakdown-bar"><div class="breakdown-fill ${breakdownColor(bd.creations)}" style="width:${bd.creations}%"></div></div><div class="breakdown-val">${bd.creations.toFixed(0)}</div></div>
+                <div class="breakdown-row"><div class="breakdown-label">Défaillances ⁻¹</div><div class="breakdown-bar"><div class="breakdown-fill ${breakdownColor(bd.defaillances)}" style="width:${bd.defaillances}%"></div></div><div class="breakdown-val">${bd.defaillances.toFixed(0)}</div></div>
+                <div class="breakdown-row"><div class="breakdown-label">Ratio santé</div><div class="breakdown-bar"><div class="breakdown-fill ${breakdownColor(bd.ratio)}" style="width:${bd.ratio}%"></div></div><div class="breakdown-val">${bd.ratio.toFixed(0)}</div></div>
+                <div class="breakdown-row"><div class="breakdown-label">Tendance CA</div><div class="breakdown-bar"><div class="breakdown-fill ${breakdownColor(bd.ca)}" style="width:${bd.ca}%"></div></div><div class="breakdown-val">${bd.ca.toFixed(0)}</div></div>
+                <div class="breakdown-row"><div class="breakdown-label">Confiance</div><div class="breakdown-bar"><div class="breakdown-fill ${breakdownColor(bd.confiance)}" style="width:${bd.confiance}%"></div></div><div class="breakdown-val">${bd.confiance.toFixed(0)}</div></div>
+            </div>
+            ${d.signals.length ? `<div class="signal-list">${d.signals.map(s => `<span class="signal ${s.type}">${s.label}</span>`).join('')}</div>` : ''}
+        </div>`;
+    });
+    document.getElementById('pme-cards').innerHTML = cardsHtml;
+
+    // Radar chart
+    const categories = ['Créations', 'Résistance\ndéfaillances', 'Ratio santé', 'Tendance CA', 'Confiance'];
+    const radarTraces = data.slice(0, 5).map((d, i) => ({
+        type:'scatterpolar', name:`${d.icon} ${d.sector}`,
+        r:[d.breakdown.creations, d.breakdown.defaillances, d.breakdown.ratio, d.breakdown.ca, d.breakdown.confiance, d.breakdown.creations],
+        theta:[...categories, categories[0]],
+        fill:'toself', fillcolor:COLORS[i] + '15',
+        line:{color:COLORS[i], width:2},
+    }));
+    document.getElementById('chart-radar').innerHTML = '';
+    Plotly.newPlot('chart-radar', radarTraces, {
+        ...LAYOUT, height:450,
+        polar:{
+            bgcolor:'transparent',
+            radialaxis:{visible:true, range:[0,100], gridcolor:'#1e2433', linecolor:'#252d3f', tickfont:{size:9,color:'#5a6478'}},
+            angularaxis:{gridcolor:'#252d3f', linecolor:'#252d3f', tickfont:{size:10,color:'#8892a8'}},
+        },
+        legend:{orientation:'h', y:-0.15, font:{size:11,color:'#8892a8'}},
+    }, {responsive:true, displayModeBar:false});
+
+    // Stacked bar breakdown
+    const dims = ['Créations','Défaillances⁻¹','Ratio santé','Tendance CA','Confiance'];
+    const barTraces = dims.map((dim, di) => {
+        const keys = ['creations','defaillances','ratio','ca','confiance'];
+        return {
+            name:dim, type:'bar',
+            x:data.map(d => d.sector),
+            y:data.map(d => d.breakdown[keys[di]]),
+            marker:{color:COLORS[di], opacity:.85},
+        };
+    });
+    document.getElementById('chart-pme-breakdown').innerHTML = '';
+    Plotly.newPlot('chart-pme-breakdown', barTraces, {
+        ...LAYOUT, height:380, barmode:'group',
+        legend:{orientation:'h', y:1.15, font:{size:10}},
+        xaxis:{...LAYOUT.xaxis, tickangle:-20, tickfont:{size:10}},
+        yaxis:{...LAYOUT.yaxis, title:{text:'Score (0-100)', font:{size:10}}},
+    }, {responsive:true, displayModeBar:false});
+}
+
+// ═══════════ OVERVIEW ═══════════
+async function loadOverview() {
+    const climat = await loadJSON('climat.json');
+    if (climat) {
+        if (climat.metrics) {
+            document.getElementById('climat-metrics').innerHTML = climat.metrics.map(m => {
+                const v = m.value;
+                const cls = v >= 100 ? 'positive' : v >= 95 ? 'neutral' : 'negative';
+                const valCls = v >= 100 ? 'up' : 'down';
+                const d = m.delta || 0;
+                return `<div class="metric ${cls}">
+                    <div class="label">${m.name}</div>
+                    <div class="value ${valCls}">${typeof v === 'number' ? v.toFixed(1) : v}</div>
+                    <div class="delta ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '↑' : '↓'} ${Math.abs(d).toFixed(1)} vs mois précédent</div>
+                </div>`;
+            }).join('');
+        }
+        plotTraces('chart-climat', climat.traces, {
+            shapes:[{type:'line',y0:100,y1:100,x0:0,x1:1,xref:'paper',line:{dash:'dot',color:'#374151',width:1}}],
+            annotations:[{x:1,y:100,xref:'paper',text:'Moyenne long terme',showarrow:false,font:{size:9,color:'#5a6478'},xanchor:'right'}]
+        });
+    }
+    const pib = await loadJSON('pib.json');
+    if (pib) plotTraces('chart-pib', pib.traces);
+    const prod = await loadJSON('production.json');
+    if (prod) plotTraces('chart-production', prod.traces);
+}
+
+// ═══════════ SECTORS ═══════════
+async function loadSectors() {
+    const sectors = await loadJSON('sectors.json');
+    if (!sectors) return;
+    for (const [key, divId] of [['industrie','chart-industrie'],['services','chart-services'],['commerce','chart-commerce'],['batiment','chart-batiment']]) {
+        if (sectors[key]) {
+            plotTraces(divId, sectors[key].traces, {
+                height:280,
+                shapes:[{type:'line',y0:0,y1:0,x0:0,x1:1,xref:'paper',line:{dash:'dot',color:'#374151',width:1}}],
+            });
+        }
+    }
+}
+
+// ═══════════ ENTREPRISES ═══════════
+async function loadEntreprises() {
+    const data = await loadJSON('entreprises.json');
+    if (!data) return;
+
+    // KPIs from sector analyses
+    const kpis = [];
+    if (data.sector_creations?.length) {
+        const totalCrea = data.sector_creations.reduce((s,d) => s + (d.current || 0), 0);
+        const avgGrowth = data.sector_creations.reduce((s,d) => s + (d.growth || 0), 0) / data.sector_creations.length;
+        kpis.push({label:'Créations mensuelles (dernière période)', value:totalCrea.toLocaleString('fr'), cls: 'positive', delta:`${avgGrowth > 0 ? '+' : ''}${avgGrowth.toFixed(1)}% en moyenne`});
+    }
+    if (data.sector_defaillances?.length) {
+        const totalDef = data.sector_defaillances.reduce((s,d) => s + (d.current || 0), 0);
+        const avgGrowth = data.sector_defaillances.reduce((s,d) => s + (d.growth || 0), 0) / data.sector_defaillances.length;
+        kpis.push({label:'Défaillances mensuelles', value:totalDef.toLocaleString('fr'), cls: 'negative', delta:`${avgGrowth > 0 ? '+' : ''}${avgGrowth.toFixed(1)}% en moyenne`});
+    }
+    document.getElementById('entreprises-kpi').innerHTML = kpis.map(k => `
+        <div class="metric ${k.cls}">
+            <div class="label">${k.label}</div>
+            <div class="value ${k.cls === 'positive' ? 'up' : 'down'}">${k.value}</div>
+            <div class="delta ${k.cls === 'positive' && parseFloat(k.delta) > 0 ? 'up' : 'down'}">${k.delta}</div>
+        </div>
+    `).join('');
+
+    plotTraces('chart-creations', data.creations, {height:300});
+    plotTraces('chart-defaillances', data.defaillances, {height:300});
+
+    // Scatter: Créations growth vs Défaillances growth
+    if (data.sector_creations?.length && data.sector_defaillances?.length) {
+        const points = [];
+        data.sector_creations.forEach(c => {
+            const match = data.sector_defaillances.find(d =>
+                d.sector.toLowerCase().includes(c.sector.toLowerCase().split(' ')[0]) ||
+                c.sector.toLowerCase().includes(d.sector.toLowerCase().split(' ')[0])
+            );
+            if (match) {
+                points.push({
+                    sector: c.sector,
+                    crea_growth: c.growth,
+                    defail_growth: match.growth,
+                    crea_vol: c.current,
+                });
+            }
+        });
+
+        if (points.length > 0) {
+            const scatterTrace = {
+                x: points.map(p => p.defail_growth),
+                y: points.map(p => p.crea_growth),
+                text: points.map(p => p.sector),
+                mode: 'markers+text',
+                type: 'scatter',
+                textposition: 'top center',
+                textfont: {size:10, color:'#8892a8'},
+                marker: {
+                    size: points.map(p => Math.max(15, Math.min(50, p.crea_vol / 200))),
+                    color: points.map(p => p.crea_growth > 0 && p.defail_growth < 5 ? '#10b981' : p.crea_growth < 0 && p.defail_growth > 10 ? '#ef4444' : '#f59e0b'),
+                    opacity: .8,
+                    line: {width:1.5, color:'rgba(255,255,255,.2)'},
+                },
+                hovertemplate: '<b>%{text}</b><br>Créations: %{y:+.1f}%<br>Défaillances: %{x:+.1f}%<extra></extra>',
+            };
+
+            document.getElementById('chart-scatter').innerHTML = '';
+            Plotly.newPlot('chart-scatter', [scatterTrace], {
+                ...LAYOUT, height:420,
+                xaxis:{...LAYOUT.xaxis, type:'linear', title:{text:'← Défaillances en baisse | Défaillances en hausse →', font:{size:10,color:'#5a6478'}}, zeroline:true, zerolinecolor:'#374151', zerolinewidth:1, ticksuffix:'%'},
+                yaxis:{...LAYOUT.yaxis, type:'linear', title:{text:'← Créations en baisse | Créations en hausse →', font:{size:10,color:'#5a6478'}}, zeroline:true, zerolinecolor:'#374151', zerolinewidth:1, ticksuffix:'%'},
+                shapes:[
+                    {type:'rect', x0:-50,x1:5, y0:0,y1:100, fillcolor:'rgba(16,185,129,.03)', line:{width:0}},
+                    {type:'rect', x0:10,x1:100, y0:-50,y1:0, fillcolor:'rgba(239,68,68,.03)', line:{width:0}},
+                ],
+                annotations:[
+                    {x:0.02,y:0.98,xref:'paper',yref:'paper',text:'🟢 Zone idéale PME',showarrow:false,font:{size:10,color:'#10b981'}},
+                    {x:0.98,y:0.02,xref:'paper',yref:'paper',text:'🔴 Zone à risque',showarrow:false,font:{size:10,color:'#ef4444'},xanchor:'right'},
+                ],
+            }, {responsive:true, displayModeBar:false});
+        }
+    }
+}
+
+// ═══════════ SCORING ═══════════
+async function loadScoring() {
+    const data = await loadJSON('scoring.json');
+    if (!data || data.length === 0) return;
+
+    // Bar chart top 20
+    const top = data.slice(0, 20).reverse();
+    document.getElementById('chart-scoring-bars').innerHTML = '';
+    Plotly.newPlot('chart-scoring-bars', [{
+        y: top.map(d => `${d.direction === 'negative' ? '⚠️' : ''} ${d.serie}`),
+        x: top.map(d => d.score),
+        type:'bar', orientation:'h',
+        marker:{
+            color: top.map(d => d.direction === 'negative' && d.score < 50
+                ? '#ef4444'
+                : scoreColor(d.score)),
+            line:{width:0}, opacity:.9,
+        },
+        text: top.map(d => d.score.toFixed(0)),
+        textposition:'outside',
+        textfont:{color:'#8892a8', size:10},
+        hovertemplate:'%{y}<br>Score: %{x:.1f}<extra></extra>',
+    }], {
+        ...LAYOUT, height:Math.max(500, top.length * 28),
+        xaxis:{...LAYOUT.xaxis, type:'linear', range:[0, 110]},
+        yaxis:{...LAYOUT.yaxis, type:'category', automargin:true, tickfont:{size:10}},
+        margin:{...LAYOUT.margin, l:280},
+    }, {responsive:true, displayModeBar:false});
+
+    // Table
+    let table = '<table class="data-table"><thead><tr><th>#</th><th>Catégorie</th><th>Série</th><th>Direction</th><th>Score</th><th>Dernière val.</th><th>Croissance</th><th>Signaux</th></tr></thead><tbody>';
+    data.slice(0, 40).forEach((d, i) => {
+        const dirLabel = d.direction === 'negative'
+            ? '<span style="color:var(--red)">⚠️ Hausse = risque</span>'
+            : '<span style="color:var(--green)">📈 Hausse = positif</span>';
+        const signals = (d.signals || []).map(s =>
+            `<span class="signal ${s.type}">${s.label}</span>`
+        ).join(' ');
+        table += `<tr>
+            <td style="color:var(--text3)">${i+1}</td>
+            <td style="font-weight:600">${d.dataset}</td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.serie}">${d.serie}</td>
+            <td>${dirLabel}</td>
+            <td style="font-weight:800;color:${scoreColor(d.score)}">${d.score.toFixed(0)}</td>
+            <td>${d.last}</td>
+            <td style="color:${d.growth > 0 ? (d.direction === 'negative' ? 'var(--red)' : 'var(--green)') : (d.direction === 'negative' ? 'var(--green)' : 'var(--red)')};font-weight:600">${d.growth > 0 ? '+' : ''}${d.growth.toFixed(1)}%</td>
+            <td>${signals}</td>
+        </tr>`;
+    });
+    table += '</tbody></table>';
+    document.getElementById('scoring-table').innerHTML = table;
+}
+
+// ═══════════ INIT ═══════════
+loadPME();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.streamlit/
+.claude/
+node_modules/
+.vercel/
+*.egg-info/

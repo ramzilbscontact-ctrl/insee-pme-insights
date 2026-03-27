@@ -1,0 +1,27 @@
+{
+  "built_at": "2026-03-27 20:38:56.219492",
+  "version": "2.0-pme",
+  "datasets_used": [
+    "CLIMAT-AFFAIRES",
+    "CNA-2020-PIB",
+    "IPI-2021",
+    "CREATIONS-ENTREPRISES",
+    "DEFAILLANCES-ENTREPRISES",
+    "ENQ-CONJ-ACT-IND",
+    "ENQ-CONJ-SERV",
+    "ENQ-CONJ-COM-DET",
+    "ENQ-CONJ-IND-BAT",
+    "ICA-2021-SERVICES",
+    "ICA-2021-COMMERCE"
+  ],
+  "methodology": {
+    "scoring_weights": {
+      "dynamisme_creations": "25%",
+      "risque_defaillances": "25% (inversé)",
+      "ratio_sante": "20%",
+      "tendance_ca": "15%",
+      "confiance": "15%"
+    },
+    "pme_filter": "Exclusion séries 250+ salariés, ETI, grandes entreprises"
+  }
+}
